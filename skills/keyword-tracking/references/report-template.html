@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'" />
+    <title>{{app_or_collection}} — AppFollow keyword tracking</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #ffffff; --fg: #14181f; --muted: #5b6675; --card: #f5f7fa; --line: #e2e7ee; --accent: #0a84ff; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0f1216; --fg: #e8ecf2; --muted: #9aa6b5; --card: #171b21; --line: #262c35; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 2rem 1rem; background: var(--bg); color: var(--fg); font: 15px/1.55 -apple-system, system-ui, sans-serif; }
+      .wrap { max-width: 960px; margin: 0 auto; }
+      h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+      .muted { color: var(--muted); }
+      .warn { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: .6rem .8rem; margin: .5rem 0; }
+      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin: 1.25rem 0; }
+      .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem; }
+      section { margin: 1.75rem 0; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; margin: .6rem 0; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); }
+      .scroll { overflow-x: auto; }
+      .chart { width: 100%; height: auto; }
+      footer { margin-top: 2.5rem; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+    </style>
+  </head>
+  <body>
+    <!-- HTML-escape every value that comes from a tool response or the store (app titles, terms, rival
+         names, listing text) before it goes into a slot: & < > " ' become &amp; &lt; &gt; &quot; &#39;.
+         Only the skill's own fixed markup (rows, cells, tiles) is written as HTML. -->
+    <div class="wrap">
+      <h1>{{app_or_collection}} — keyword tracking</h1>
+      <p class="muted">{{countries}} · devices {{devices}} · {{run_kind}} · {{generated_at}} · log: {{log_path}}</p>
+      <div class="warn">{{freshness_caveats}}</div>
+
+      <section aria-label="Summary">
+        <h2>Summary</h2>
+        <!-- One sentence: the top change since the last run, or "this is your baseline" on a first run. -->
+        <div class="card">{{top_change}}</div>
+        <div class="tiles">{{kpi_tiles}}</div>
+      </section>
+
+      <section aria-label="Next actions">
+        <h2>Next actions</h2>
+        <!-- Up to three, each with a metric and a read date. Recommended skills (at most two) go here with their reason and cost. -->
+        <div class="scroll"><table>
+          <thead><tr><th>#</th><th>Action</th><th>Metric</th><th>Read on</th></tr></thead>
+          <tbody>{{action_rows}}</tbody>
+        </table></div>
+      </section>
+
+      <!-- Check-ins and later full reviews. On a first run, say the history starts with this run. -->
+      <section aria-label="Changes">
+        <h2>What changed since the last run</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>Term</th><th>Last run</th><th>Now</th><th>Change</th><th>Note</th></tr></thead>
+          <tbody>{{change_rows}}</tbody>
+        </table></div>
+        <p class="muted">{{actions_follow_up}}</p>
+      </section>
+
+      <section aria-label="Keyword list">
+        <h2>Your keyword list</h2>
+        <p class="muted">How many tracked terms rank, how the words your title and subtitle are built for rank, and the noise: terms that carry another app's name or are unrelated to your app.</p>
+        <div class="card">{{keyword_list_summary}}</div>
+      </section>
+
+      <section aria-label="Tracked keywords">
+        <h2>Tracked keywords</h2>
+        <p class="muted">By position band (top 3, top 10, top 30, top 100, not ranked) and, on a full review, by effectiveness: <strong>worth it</strong> above 20, <strong>skip</strong> at 20 or below. Popularity and difficulty are context only.</p>
+        <div class="scroll"><table>{{keyword_table}}</table></div>
+      </section>
+
+      <!-- Full review only. Remove the section on a check-in. -->
+      <section aria-label="Candidates">
+        <h2>Terms worth tracking</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>Term</th><th>Popularity</th><th>Difficulty</th><th>Source</th><th>Why</th></tr></thead>
+          <tbody>{{candidate_rows}}</tbody>
+        </table></div>
+      </section>
+
+      <section aria-label="Calls">
+        <h2>Calls</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>#</th><th>Tool</th><th>Arguments</th><th>Credits</th><th>Used for</th></tr></thead>
+          <tbody>{{call_rows}}</tbody>
+          <tfoot><tr><th colspan="3">Total</th><th>{{credits_spent}}</th><th></th></tr></tfoot>
+        </table></div>
+      </section>
+
+      <section aria-label="Next run">
+        <h2>Next run</h2>
+        <div class="card">
+          <p>{{next_run}}</p>
+          <p>Credits left this month: {{credits_left}}. Plans and credit packs: <a href="https://appfollow.io/pricing">appfollow.io/pricing</a>.</p>
+        </div>
+      </section>
+
+      <footer>
+        <p>Method &amp; limitations: popularity, effectiveness and difficulty are AppFollow-computed values surfaced as-is; see the <a href="https://support.appfollow.io/hc/en-us/articles/360020831817-Keyword-Tracking">Keyword Tracking support article</a>. A tracked term with no position sits outside the ranked window (about the top 100) and is not zero demand. The log keeps the history between runs; changes before the first run are not known. {{method_notes}}</p>
+        <p>Generated by appfollow-ai-toolkit {{toolkit_version}} · <a href="https://developers.appfollow.io">developers.appfollow.io</a></p>
+      </footer>
+    </div>
+  </body>
+</html>

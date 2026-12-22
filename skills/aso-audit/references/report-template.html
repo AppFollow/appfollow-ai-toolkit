@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'" />
+    <title>{{app_title}} — AppFollow ASO audit</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #ffffff; --fg: #14181f; --muted: #5b6675; --card: #f5f7fa; --line: #e2e7ee; --accent: #0a84ff; --pass: #1f8a4c; --watch: #b26b00; --fix: #c62828; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0f1216; --fg: #e8ecf2; --muted: #9aa6b5; --card: #171b21; --line: #262c35; --pass: #4cc38a; --watch: #f0a63a; --fix: #ff6b6b; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 2rem 1rem; background: var(--bg); color: var(--fg); font: 15px/1.55 -apple-system, system-ui, sans-serif; }
+      .wrap { max-width: 960px; margin: 0 auto; }
+      h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+      .muted { color: var(--muted); }
+      .warn { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: .6rem .8rem; margin: .5rem 0; }
+      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin: 1.25rem 0; }
+      .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem; }
+      section { margin: 1.75rem 0; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; margin: .6rem 0; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+      .scroll { overflow-x: auto; }
+      /* State labels: always text plus colour, never colour alone. */
+      .state { font-weight: 600; white-space: nowrap; }
+      .state.pass { color: var(--pass); } .state.watch { color: var(--watch); } .state.fix { color: var(--fix); } .state.other { color: var(--muted); }
+      footer { margin-top: 2.5rem; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+    </style>
+  </head>
+  <body>
+    <!-- HTML-escape every value that comes from a tool response or the store (app titles, terms, rival
+         names, listing text) before it goes into a slot: & < > " ' become &amp; &lt; &gt; &quot; &#39;.
+         Only the skill's own fixed markup (<tr>, <td>, <span class="state ...">) is written as HTML. -->
+    <div class="wrap">
+      <h1>{{app_title}} — ASO audit</h1>
+      <p class="muted">{{store}} · markets {{markets}} · depth {{depth}} · {{generated_at}}</p>
+      <!-- Untracked app, stepped-down run, overdraft, partial run (credit error): one line each. -->
+      <div class="warn">{{run_notes}}</div>
+
+      <section aria-label="Headline">
+        <h2>Headline</h2>
+        <!-- One tile per market: "P pass · W watch · F fix · N not scored, of 8 checks". No total across markets. -->
+        <div class="tiles">{{headline_tiles}}</div>
+        <!-- One plain sentence per market, the first that applies (references/checks.md, Headline): a fall in search traffic, naming each measure that fell; the title terms all outside the top 100; otherwise the problem behind the first priority. -->
+        <div class="card"><strong>Top finding:</strong> {{top_findings}}</div>
+        <p class="muted">Credits spent: {{credits_spent}} (plan: up to {{credits_planned}}).</p>
+      </section>
+
+      <section aria-label="Priorities">
+        <h2>Priorities</h2>
+        <!-- Up to three. Each names market(s), listing element, the change, metric and read date (report date + 28 days). None: say so, plus the re-run date. -->
+        <div class="scroll"><table>
+          <thead><tr><th>#</th><th>Market</th><th>Listing element</th><th>Change</th><th>Metric</th><th>Read on</th></tr></thead>
+          <tbody>{{priority_rows}}</tbody>
+        </table></div>
+      </section>
+
+      <section aria-label="Proposed text">
+        <h2>Proposed listing text</h2>
+        <p class="muted">A draft built from the priorities, for you to edit. Nothing has been changed in the store.</p>
+        <!-- App Store: title, subtitle, words to add to the keyword field. Google Play: title, short description. Each with its character count. -->
+        <div class="scroll"><table>
+          <thead><tr><th>Market</th><th>Field</th><th>Now</th><th>Proposed</th><th>Characters</th></tr></thead>
+          <tbody>{{proposed_text_rows}}</tbody>
+        </table></div>
+      </section>
+
+      <section aria-label="Checks">
+        <h2>Checks</h2>
+        <!-- Per market, one row per check by its plain name. State as <span class="state pass|watch|fix|other">, measure, evidence (what was read + data date), or the reason it did not score. -->
+        <div class="scroll"><table>
+          <thead><tr><th>Market</th><th>Check</th><th>State</th><th>Measure</th><th>Evidence</th></tr></thead>
+          <tbody>{{check_rows}}</tbody>
+        </table></div>
+      </section>
+
+      <section aria-label="Keyword gaps">
+        <h2>Keyword gaps</h2>
+        <p class="muted">Terms with popularity 20 or more where a search rival ranks 1–10 and you rank 31 or lower or have no rank. Terms naming you or another app are removed.</p>
+        <div class="scroll"><table>
+          <thead><tr><th>Market</th><th>Term</th><th>Popularity</th><th>Your rank</th><th>Rival (rank)</th></tr></thead>
+          <tbody>{{keyword_gap_rows}}</tbody>
+        </table></div>
+      </section>
+
+      <section aria-label="Close to page one">
+        <h2>Close to page one</h2>
+        <p class="muted">Terms ranked 11–30, worth putting in your text and not in it yet. Effectiveness is AppFollow's 0–100 score of how worthwhile a term is for your title or subtitle.</p>
+        <div class="scroll"><table>
+          <thead><tr><th>Market</th><th>Term</th><th>Rank</th><th>Effectiveness</th><th>Popularity</th><th>Words missing</th></tr></thead>
+          <tbody>{{close_to_page_one_rows}}</tbody>
+        </table></div>
+      </section>
+
+      <section aria-label="Search presence">
+        <h2>Search presence</h2>
+        <p class="muted">Live store search for your top search terms: your rank, the top 3 apps, and any app from your collection in the top 10.</p>
+        <div class="scroll"><table>
+          <thead><tr><th>Market</th><th>Term</th><th>Your rank</th><th>Top 3</th><th>From your collection</th></tr></thead>
+          <tbody>{{search_presence_rows}}</tbody>
+        </table></div>
+      </section>
+
+      <section aria-label="Keyword list">
+        <h2>Your keyword list</h2>
+        <p class="muted">The terms you track in AppFollow: how many rank, the terms your own title and subtitle are built for, and the noise: terms that carry another app's name or are unrelated to your app.</p>
+        <div class="card">{{keyword_list_summary}}</div>
+        <div class="scroll"><table>
+          <thead><tr><th>Market</th><th>Term from your own text</th><th>Your rank</th></tr></thead>
+          <tbody>{{title_term_rows}}</tbody>
+        </table></div>
+      </section>
+
+      <!-- Standard and Deep. Remove the section at Quick. -->
+      <section aria-label="Rating health">
+        <h2>Rating health</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>Market</th><th>App</th><th>New ratings</th><th>Average of new ratings</th><th>1 and 2 stars</th></tr></thead>
+          <tbody>{{rating_rows}}</tbody>
+        </table></div>
+      </section>
+
+      <!-- Standard and Deep. Remove the section at Quick. -->
+      <section aria-label="Installs by source">
+        <h2>Installs by source</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>Market</th><th>Source</th><th>Earlier 14 days</th><th>Last 14 days</th><th>Total</th></tr></thead>
+          <tbody>{{install_rows}}</tbody>
+        </table></div>
+      </section>
+
+      <section aria-label="KPIs">
+        <h2>KPIs</h2>
+        <div class="card"><strong>Main KPI:</strong> {{main_kpi}}</div>
+        <div class="scroll"><table>
+          <thead><tr><th>Misleading on its own</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>Total ranked keywords</td><td>Counts terms nobody searches for and ranks nobody sees.</td></tr>
+            <tr><td>Conversion rate without installs</td><td>A rate moves when traffic falls, so it can rise while installs drop.</td></tr>
+            <tr><td>Rank without installs</td><td>A rank on a term with little traffic brings no installs.</td></tr>
+            <tr><td>Popularity read as install volume</td><td>Popularity is a relative, non-linear 0–100 score, not a count of searches or installs.</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- Only when a previous findings file was given. Remove the section otherwise. -->
+      <section aria-label="Re-audit">
+        <h2>Changes since the last audit</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>Market</th><th>Check</th><th>Before</th><th>Now</th></tr></thead>
+          <tbody>{{reaudit_rows}}</tbody>
+        </table></div>
+        <p class="muted">Not compared: {{not_compared}}</p>
+      </section>
+
+      <section aria-label="Calls">
+        <h2>Calls</h2>
+        <p class="muted">Every paid call in this run, with its credits and the check it fed.</p>
+        <div class="scroll"><table>
+          <thead><tr><th>#</th><th>Market</th><th>Tool</th><th>Arguments</th><th>Credits</th><th>Check fed</th></tr></thead>
+          <tbody>{{call_rows}}</tbody>
+          <tfoot><tr><th colspan="4">Total</th><th>{{credits_spent}}</th><th></th></tr></tfoot>
+        </table></div>
+      </section>
+
+      <!-- After every run. Offer the next depth only for what it would add for this app; at Deep, or when it would add nothing, offer none. -->
+      <section aria-label="Closing note">
+        <h2>What this run did not cover</h2>
+        <div class="card">
+          <p>{{not_covered}}</p>
+          <p>{{next_depth}} Credits left this month: {{credits_left}}.</p>
+          <p>Plans and credit packs: <a href="https://appfollow.io/pricing">appfollow.io/pricing</a>.</p>
+        </div>
+      </section>
+
+      <footer>
+        <p>Method &amp; limitations: thresholds are a first version and may be tuned. Popularity, effectiveness and difficulty are AppFollow-computed values surfaced as-is; see the <a href="https://support.appfollow.io/hc/en-us/articles/360020831817-Keyword-Tracking">Keyword Tracking support article</a>. A tracked term with no position sits outside the ranked window and is not zero demand. An empty category rank means the app does not chart there. {{method_notes}}</p>
+        <p>Generated by appfollow-ai-toolkit {{toolkit_version}} · <a href="https://developers.appfollow.io">developers.appfollow.io</a></p>
+      </footer>
+    </div>
+  </body>
+</html>
